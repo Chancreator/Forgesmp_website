@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORGEDSMP — Community Hub</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #0b0a0a;
+    --ember-panel: #1a1210;
+    --ember-panel-light: #241a16;
+    --ember-border: #382720;
+    --flame-red: #c23b22;
+    --flame-orange: #f2a93b;
+    --flame-glow: #ff6b35;
+    --parchment: #f0eae2;
+    --muted: #9a8a80;
+    --green: #5fd97a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--void);
+    background-image:
+      radial-gradient(circle at 20% 0%, rgba(194, 59, 34, 0.12), transparent 45%),
+      radial-gradient(circle at 90% 20%, rgba(242, 169, 59, 0.06), transparent 40%);
+    color: var(--parchment);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; position: relative; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ---------- NAV ---------- */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 0; border-bottom: 1px solid var(--ember-border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: 'Silkscreen', monospace; font-weight: 700; font-size: 16px; letter-spacing: 0.02em; }
+  .brand-mark {
+    width: 20px; height: 20px; position: relative; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--flame-red), var(--flame-orange));
+    clip-path: polygon(50% 0%, 90% 30%, 75% 100%, 25% 100%, 10% 30%);
+  }
+  .nav-links { display: flex; gap: 28px; font-size: 13.5px; color: var(--muted); }
+  .nav-links a:hover { color: var(--flame-orange); }
+  @media (max-width: 640px) { .nav-links { display: none; } }
+
+  /* ---------- EMBER PARTICLES (signature) ---------- */
+  .embers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+  .ember {
+    position: absolute; bottom: -10px; border-radius: 50%;
+    background: var(--flame-orange); box-shadow: 0 0 6px var(--flame-orange);
+    animation: rise linear infinite;
+  }
+  @keyframes rise {
+    0% { transform: translateY(0) translateX(0); opacity: 0; }
+    10% { opacity: 0.9; }
+    90% { opacity: 0.5; }
+    100% { transform: translateY(-420px) translateX(20px); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ember { animation: none; display: none; } }
+
+  /* ---------- HERO ---------- */
+  .hero { position: relative; padding: 80px 0 60px; z-index: 1; }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
+    color: var(--green); background: rgba(95, 217, 122, 0.08);
+    border: 1px solid rgba(95, 217, 122, 0.25);
+    padding: 5px 12px; border-radius: 3px; margin-bottom: 24px;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  h1 {
+    font-family: 'Silkscreen', monospace; font-size: 44px; font-weight: 700; line-height: 1.15;
+    letter-spacing: -0.01em; margin-bottom: 18px; max-width: 640px;
+  }
+  @media (max-width: 800px) { h1 { font-size: 30px; } }
+  h1 span { color: var(--flame-orange); }
+
+  .hero-sub { color: var(--muted); font-size: 16px; max-width: 480px; margin-bottom: 34px; }
+
+  /* Dual IP boxes for crossplay */
+  .ip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 620px; }
+  @media (max-width: 640px) { .ip-grid { grid-template-columns: 1fr; } }
+  .ip-box {
+    background: var(--ember-panel); border: 1px solid var(--ember-border); border-radius: 4px;
+    overflow: hidden;
+  }
+  .ip-platform {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--flame-orange);
+    text-transform: uppercase; letter-spacing: 0.1em; padding: 10px 14px 0;
+  }
+  .ip-box .ip-text {
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; padding: 6px 14px 12px;
+    color: var(--parchment); letter-spacing: 0.01em; display: block;
+  }
+  .ip-box .ip-copy {
+    width: 100%; background: var(--ember-panel-light); border: none; border-top: 1px solid var(--ember-border);
+    color: var(--parchment); font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 600;
+    padding: 11px; cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  .ip-box .ip-copy:hover { background: var(--flame-red); color: var(--parchment); }
+  .ip-box .ip-copy:focus-visible { outline: 2px solid var(--flame-orange); outline-offset: -2px; }
+
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 22px; font-size: 12.5px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+  /* ---------- HOTBAR STATS ---------- */
+  .hotbar-section { padding: 20px 0 60px; position: relative; z-index: 1; }
+  .hotbar-label { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px; }
+  .hotbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 6px; }
+  .slot { background: var(--ember-panel); border: 1px solid var(--ember-border); border-radius: 4px; padding: 14px 10px; text-align: center; transition: border-color 0.15s; }
+  .slot:hover { border-color: var(--flame-orange); }
+  .slot-value { font-family: 'JetBrains Mono', monospace; font-size: 19px; font-weight: 700; color: var(--parchment); }
+  .slot-label { font-size: 10.5px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* ---------- SECTIONS ---------- */
+  .section { padding: 60px 0; border-top: 1px solid var(--ember-border); position: relative; z-index: 1; }
+  .section-eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--flame-orange); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+  .section h2 { font-family: 'Silkscreen', monospace; font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+  .section-sub { color: var(--muted); font-size: 15px; max-width: 520px; margin-bottom: 32px; }
+
+  /* Patch changelog */
+  .patch-card { background: var(--ember-panel); border: 1px solid var(--ember-border); border-radius: 6px; padding: 24px; max-width: 560px; }
+  .patch-date { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  .patch-list { display: flex; flex-direction: column; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 13.5px; }
+  .patch-add { color: var(--green); }
+  .patch-remove { color: var(--flame-red); }
+
+  /* Features grid */
+  .modes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 760px) { .modes-grid { grid-template-columns: 1fr; } }
+  .mode-card { background: var(--ember-panel); border: 1px solid var(--ember-border); border-radius: 6px; padding: 22px; transition: transform 0.15s, border-color 0.15s; }
+  .mode-card:hover { transform: translateY(-2px); border-color: var(--flame-orange); }
+  .mode-tag { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--flame-orange); background: rgba(242,169,59,0.1); border: 1px solid rgba(242,169,59,0.25); padding: 2px 8px; border-radius: 3px; margin-bottom: 12px; }
+  .mode-card h3 { font-family: 'Space Grotesk', sans-serif; font-size: 17px; margin-bottom: 8px; font-weight: 700; }
+  .mode-card p { color: var(--muted); font-size: 13.5px; }
+
+  /* Join steps */
+  .steps { display: flex; flex-direction: column; }
+  .step { display: flex; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--ember-border); }
+  .step:last-child { border-bottom: none; }
+  .step-num { font-family: 'JetBrains Mono', monospace; color: var(--flame-orange); font-size: 14px; font-weight: 700; width: 28px; flex-shrink: 0; }
+  .step-body h4 { font-family: 'Space Grotesk', sans-serif; font-size: 16px; margin-bottom: 4px; font-weight: 600; }
+  .step-body p { color: var(--muted); font-size: 14px; }
+
+  .map-frame { background: var(--ember-panel); border: 1px solid var(--ember-border); border-radius: 6px; aspect-ratio: 16/7; display: flex; align-items: center; justify-content: center; color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 13px; flex-direction: column; gap: 8px; text-align: center; padding: 20px; }
+
+  .cta { text-align: center; padding: 70px 0; border-top: 1px solid var(--ember-border); position: relative; z-index: 1; }
+  .cta h2 { font-family: 'Silkscreen', monospace; font-size: 24px; margin-bottom: 12px; }
+  .cta p { color: var(--muted); margin-bottom: 26px; }
+  .btn-discord { display: inline-block; background: linear-gradient(135deg, var(--flame-red), var(--flame-glow)); color: var(--parchment); font-weight: 600; font-size: 14.5px; padding: 13px 28px; border-radius: 4px; transition: filter 0.15s; }
+  .btn-discord:hover { filter: brightness(1.15); }
+
+  footer { border-top: 1px solid var(--ember-border); padding: 24px 0 40px; display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; font-family: 'JetBrains Mono', monospace; position: relative; z-index: 1; }
+  @media (max-width: 500px) { footer { flex-direction: column; gap: 8px; } }
+</style>
+</head>
+<body>
+
+<div class="embers" id="embers"></div>
+
+<div class="wrap">
+  <nav>
+    <div class="brand"><span class="brand-mark"></span> FORGEDSMP</div>
+    <div class="nav-links">
+      <a href="#updates">Updates</a>
+      <a href="#features">Features</a>
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="#join">How to Join</a>
+      <a href="#discord">Discord</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="status-pill"><span class="status-dot"></span> SERVER ONLINE — CROSSPLAY ACTIVE</div>
+    <h1>Built on Paper. <span>Forged</span> for combat.</h1>
+    <p class="hero-sub">A PaperMC crossplay SMP running our own custom mod — chest locks, a live economy, and a combat system built for people who take PvP seriously.</p>
+
+    <div class="ip-grid">
+      <div class="ip-box">
+        <div class="ip-platform">Java Edition</div>
+        <span class="ip-text">170.23.61.130:26071</span>
+        <button class="ip-copy" onclick="copyIP(this, '170.23.61.130:26071')">COPY JAVA IP</button>
+      </div>
+      <div class="ip-box">
+        <div class="ip-platform">Bedrock Edition</div>
+        <span class="ip-text">170.23.61.130:26256</span>
+        <button class="ip-copy" onclick="copyIP(this, '170.23.61.130:26256')">COPY BEDROCK IP</button>
+      </div>
+    </div>
+
+    <div class="hero-meta">
+      <span>PAPERMC</span><span>·</span>
+      <span>CUSTOM MOD</span><span>·</span>
+      <span>JAVA + BEDROCK CROSSPLAY</span>
+    </div>
+  </section>
+
+  <div class="hotbar-section">
+    <div class="hotbar-label">// Live Server Stats</div>
+    <div class="hotbar">
+      <div class="slot"><div class="slot-value" id="statOnline">—</div><div class="slot-label">Online</div></div>
+<div class="slot"><div class="slot-value" id="statMax">—</div><div class="slot-label">Max Slots</div></div>
+      <div class="slot"><div class="slot-value" id="statTps">—</div><div class="slot-label">TPS</div></div>
+      <div class="slot"><div class="slot-value">v6</div><div class="slot-label">Mod Patch</div></div>
+      <div class="slot"><div class="slot-value" id="statUptime">—</div><div class="slot-label">Uptime</div></div>
+      <div class="slot"><div class="slot-value" id="statPing">—</div><div class="slot-label">Avg Ping</div></div>
+    </div>
+  </div>
+
+  <section class="section" id="updates">
+    <div class="section-eyebrow">// Latest Announcement</div>
+    <h2 id="patchTitle">Loading...</h2>
+    <p class="section-sub" id="patchDate"></p>
+    <div class="patch-card" id="patchCard"></div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="section-eyebrow">// What Makes This Server Different</div>
+    <h2>Not just another SMP.</h2>
+    <p class="section-sub">Our own mod, built and maintained specifically for this community.</p>
+    <div class="modes-grid">
+      <div class="mode-card">
+        <span class="mode-tag">CUSTOM MOD</span>
+        <h3>Chest Lock System</h3>
+        <p>Lock your storage against griefers and thieves — no plugin permissions confusion, just claim and go.</p>
+      </div>
+      <div class="mode-card">
+        <span class="mode-tag">EVENTS</span>
+        <h3>Isolated Sub-Worlds</h3>
+        <p>Events run in their own worlds now, so the main map stays untouched no matter how chaotic things get.</p>
+      </div>
+      <div class="mode-card">
+        <span class="mode-tag">COMBAT</span>
+        <h3>Trained PvP Bots</h3>
+        <p>Practice against bots that actually fight back — built for people who want to get better at real combat, not just grind XP.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="leaderboard">
+    <div class="section-eyebrow">// Top Earners</div>
+    <h2>Economy Leaderboard</h2>
+    <p class="section-sub">Top Tomaterrency balances, updated live from the server.</p>
+    <div class="patch-card" id="leaderboardCard" style="max-width: 400px;"></div>
+  </section>
+
+  <section class="section" id="join">
+    <div class="section-eyebrow">// Getting Started</div>
+    <h2>Join in three steps.</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-body">
+          <h4>Copy your platform's IP</h4>
+          <p>Java and Bedrock players connect on different ports — use the right box above.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-body">
+          <h4>Read the rules in-game</h4>
+          <p>Type /rules on first join, or check the pinned post in Discord.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-body">
+          <h4>Verify your account in Discord</h4>
+          <p>Run /verify in-game to link your account and unlock the full community.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="map">
+    <div class="section-eyebrow">// World Map</div>
+    <h2>See what's been built.</h2>
+    <p class="section-sub">Live map render, updated regularly.</p>
+    <div class="map-frame">
+      &lt;iframe&gt; embed target — wire up your map viewer URL here<br>
+      (see guide below for setup)
+    </div>
+  </section>
+
+  <div class="cta" id="discord">
+    <h2>The community lives on Discord.</h2>
+    <p>Announcements, patch notes, and the people who keep this place running.</p>
+    <a href="#" class="btn-discord">Join the Discord →</a>
+  </div>
+
+  <footer>
+    <span>FORGEDSMP © 2026</span>
+    <span>RULES · STATUS · SUPPORT</span>
+  </footer>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://dazrcitrilfvhcrzjasv.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRhenJjaXRyaWxmdmhjcnpqYXN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5NDc1NTQsImV4cCI6MjEwMjUyMzU1NH0.t5jDwuA90daFD5wyxlt2mi_p4V9OqBZ2HZqs7kLLWbk';
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+</script>
+
+<script>
+  async function loadPatchNotes() {
+    const { data, error } = await supabaseClient
+      .from('patch_notes')
+      .select('*')
+      .order('published_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (error || !data) {
+      console.error('Could not load patch notes:', error);
+      return;
+    }
+
+    document.getElementById('patchTitle').textContent = data.title;
+    document.getElementById('patchDate').textContent = new Date(data.published_at).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    const additionsHtml = data.additions
+      .map(item => `<span class="patch-add">+ ${item}</span>`)
+      .join('');
+    const removalsHtml = data.removals
+      .map(item => `<span class="patch-remove">− ${item}</span>`)
+      .join('');
+
+    document.getElementById('patchCard').innerHTML = `
+      <div class="patch-date">PATCH NOTES — ${data.version.toUpperCase()}</div>
+      <div class="patch-list">${additionsHtml}${removalsHtml}</div>
+    `;
+  }
+
+  loadPatchNotes();
+</script>
+
+<script>
+  async function loadServerStatus() {
+    try {
+      const response = await fetch('https://api.mcsrvstat.us/3/170.23.61.130:26071');
+      const data = await response.json();
+
+      if (!data.online) {
+        document.getElementById('statOnline').textContent = 'OFFLINE';
+        return;
+      }
+
+      document.getElementById('statOnline').textContent = data.players?.online ?? '—';
+      document.getElementById('statMax').textContent = data.players?.max ?? '—';
+    } catch (err) {
+      console.error('Could not load server status:', err);
+    }
+  }
+
+  loadServerStatus();
+  setInterval(loadServerStatus, 60000); // refresh every 60 seconds
+</script>
+
+<script>
+  async function loadLiveStats() {
+    const { data, error } = await supabaseClient
+      .from('live_stats')
+      .select('*')
+      .eq('id', 1)
+      .single();
+
+    if (error || !data) {
+      console.error('Could not load live stats:', error);
+      return;
+    }
+
+    document.getElementById('statTps').textContent = data.tps ?? '—';
+    document.getElementById('statUptime').textContent = data.uptime_seconds
+      ? Math.floor(data.uptime_seconds / 3600) + 'h'
+      : '—';
+    document.getElementById('statPing').textContent = data.avg_ping ?? '—';
+  }
+
+  loadLiveStats();
+  setInterval(loadLiveStats, 60000);
+</script>
+
+<script>
+  async function loadLeaderboard() {
+    const { data, error } = await supabaseClient
+      .from('leaderboard')
+      .select('minecraft_username, balance')
+      .order('balance', { ascending: false })
+      .limit(10);
+
+    if (error || !data) {
+      console.error('Could not load leaderboard:', error);
+      return;
+    }
+
+    const rows = data.map((row, i) =>
+      `<span class="patch-add">#${i + 1} ${row.minecraft_username} — ${row.balance.toLocaleString()}</span>`
+    ).join('');
+
+    document.getElementById('leaderboardCard').innerHTML = data.length
+      ? `<div class="patch-list">${rows}</div>`
+      : `<div class="patch-list"><span style="color: var(--muted);">No data yet — leaderboard fills in once the server plugin is running.</span></div>`;
+  }
+
+  loadLeaderboard();
+  setInterval(loadLeaderboard, 60000);
+</script>
+
+<script>
+  const emberField = document.getElementById('embers');
+  for (let i = 0; i < 22; i++) {
+    const e = document.createElement('div');
+    e.className = 'ember';
+    const size = 2 + Math.random() * 3;
+    e.style.width = size + 'px';
+    e.style.height = size + 'px';
+    e.style.left = Math.random() * 100 + '%';
+    e.style.animationDuration = (6 + Math.random() * 6) + 's';
+    e.style.animationDelay = (Math.random() * 8) + 's';
+    emberField.appendChild(e);
+  }
+
+  function copyIP(btn, ip) {
+    navigator.clipboard.writeText(ip).then(() => {
+      const original = btn.textContent;
+      btn.textContent = 'COPIED';
+      setTimeout(() => btn.textContent = original, 1500);
+    });
+  }
+</script>
+
+</body>
+</html>
